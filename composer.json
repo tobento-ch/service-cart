@@ -1,0 +1,71 @@
+{
+    "name": "tobento/service-cart",
+    "version": "2.0",
+    "type": "library",
+    "description": "Cart service for PHP applications.",
+    "keywords": [
+        "tobento",
+        "package",
+        "php",
+        "ecommerce",
+        "cart",
+        "shopping-cart"
+    ],
+    "homepage": "https://www.tobento.ch",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Tobias Strub",
+            "email": "info@tobento.ch",
+            "homepage": "https://www.tobento.ch"
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "require": {
+        "php": ">=8.4",
+        "psr/clock": "^1.0",
+        "tobento/service-clock": "^2.0",
+        "tobento/service-collection": "^2.0",
+        "tobento/service-message": "^2.0",
+        "tobento/service-money": "^2.0"
+    },
+    "suggest": {
+        "tobento/service-session": "Required for using the session storage and session token storage",
+        "tobento/service-repository-storage": "Required for using the repository storage and repository token storage",
+        "tobento/service-cookie": "Required for using the cookie storage and cookie token transport",
+        "psr/http-message": "Required for using the token transports and the cart middleware",
+        "psr/http-server-handler": "Required for using the cart middleware",
+        "psr/http-server-middleware": "Required for using the cart middleware",
+        "tobento/service-console": "Required for using the delete expired carts command"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.3",
+        "vimeo/psalm": "^6.13",
+        "nyholm/psr7": "^1.8",
+        "psr/http-message": "^2.0",
+        "psr/http-server-handler": "^1.0",
+        "psr/http-server-middleware": "^1.0",
+        "tobento/service-cookie": "^2.0",
+        "tobento/service-repository-storage": "^2.0",
+        "tobento/service-session": "^2.0",
+        "tobento/service-console": "^2.0",
+        "tobento/service-container": "^2.0",
+        "mockery/mockery": "^1.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tobento\\Service\\Cart\\": "src"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tobento\\Service\\Cart\\Test\\": "tests",
+            "Tobento\\Service\\Console\\Test\\": "vendor/tobento/service-console/tests"
+        }
+    },
+    "scripts": {
+        "test": "phpunit --testdox --colors=always",
+        "psalm": "vendor/bin/psalm"
+    }
+}
