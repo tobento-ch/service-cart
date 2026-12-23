@@ -37,6 +37,7 @@ use Tobento\Service\Collection\LenientTypedData;
 use Tobento\Service\Collection\TypedDataInterface;
 use Tobento\Service\Message\Messages;
 use Tobento\Service\Message\MessagesInterface;
+use Tobento\Service\Money\Price\LinePricesInterface;
 use Tobento\Service\Money\Price\PriceCalculatorInterface;
 use Tobento\Service\Money\Price\PriceFactoryInterface;
 use Tobento\Service\Money\Price\PriceInterface;
@@ -436,7 +437,7 @@ class Cart implements CartInterface, JsonSerializable
     public function total(): PriceInterface
     {
         if ($this->running !== '') {
-            return $this->sum([...$this->items()->totals(), ...$this->totals()->totals()]);
+            return $this->sum($this->items()->totals(), $this->totals()->totals());
         }
 
         return $this->calculated()->total ?? $this->zeroPrice();
@@ -655,7 +656,7 @@ class Cart implements CartInterface, JsonSerializable
         $this->modifiedItems = $result->modifiedItems ?? $this->items;
         $this->totals = $result->totals ?? new Totals();
         $this->calculatedMessages = $result->messages;
-        $this->total = $this->sum([...$this->modifiedItems->totals(), ...$this->totals->totals()]);
+        $this->total = $this->sum($this->modifiedItems->totals(), $this->totals->totals());
         $this->shipping = $this->mergeShipping($this->modifiedItems, $result->modifiedShipping);
         $this->payment = $this->mergePayment($this->modifiedItems, $this->total, $result->modifiedPayment);
 
@@ -787,18 +788,20 @@ class Cart implements CartInterface, JsonSerializable
     }
 
     /**
-     * Returns the sum of the prices, a zero price if none.
+     * Returns the sum of the line prices, a zero price if none.
      *
-     * @param array<array-key, PriceInterface> $prices
+     * @param LinePricesInterface ...$linePrices
      * @return PriceInterface
      */
-    protected function sum(array $prices): PriceInterface
+    protected function sum(LinePricesInterface ...$linePrices): PriceInterface
     {
-        if (empty($prices)) {
+        $linePrices = array_filter($linePrices, fn (LinePricesInterface $prices): bool => $prices->count() > 0);
+
+        if (empty($linePrices)) {
             return $this->zeroPrice();
         }
 
-        return $this->priceCalculator->sum(...array_values($prices));
+        return $this->priceCalculator->sum(...array_values($linePrices));
     }
 
     /**
