@@ -15,7 +15,7 @@ namespace Tobento\Service\Cart\Item;
 
 use Countable;
 use IteratorAggregate;
-use Tobento\Service\Money\Price\PriceInterface;
+use Tobento\Service\Money\Price\LinePricesInterface;
 
 /**
  * The resolved items of a cart, keyed by the item key.
@@ -79,11 +79,11 @@ interface ItemsInterface extends IteratorAggregate, Countable
     public function orderable(): bool;
 
     /**
-     * Returns the totals of the items, e.g. for the sum or the tax breakdown.
+     * Returns the totals of the items, keyed by the item key, e.g. for the sum or the tax breakdown.
      *
-     * @return array<int, PriceInterface>
+     * @return LinePricesInterface
      */
-    public function totals(): array;
+    public function totals(): LinePricesInterface;
 
     /**
      * Returns the stored data of all items.
