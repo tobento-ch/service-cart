@@ -537,6 +537,18 @@ class CartTest extends TestCase
         $this->assertSame('11.00', $cart->total()->gross()->value());
     }
 
+    public function testTotalMethodWithMixedTotalKeys()
+    {
+        // a numeric total key becomes an int key, mixed with the string keys:
+        $cart = $this->createCart(modifiers: [
+            $this->createTotalModifier(key: 'shipping', gross: '7.00'),
+            $this->createTotalModifier(key: '42', gross: '-5.00'),
+        ])->withAddedItem($this->createPen(quantity: 2));
+
+        // 9.00 + 7.00 - 5.00:
+        $this->assertSame('11.00', $cart->total()->gross()->value());
+    }
+
     public function testTotalMethodIfEmpty()
     {
         $this->assertTrue($this->createCart()->total()->gross()->isZero());
