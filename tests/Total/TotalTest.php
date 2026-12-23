@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace Tobento\Service\Cart\Test\Total;
 
 use PHPUnit\Framework\TestCase;
-use stdClass;
 use Tobento\Service\Cart\Exception\InvalidArgumentException;
 use Tobento\Service\Cart\Test\Factory;
 use Tobento\Service\Cart\Total\Total;
 use Tobento\Service\Cart\Total\TotalInterface;
+use Tobento\Service\Money\Price\LinePrices;
 use Tobento\Service\Money\Price\PriceInterface;
 
 class TotalTest extends TestCase
@@ -35,41 +35,32 @@ class TotalTest extends TestCase
 
     public function testConstructorWithAllParameters()
     {
-        // e.g. a voucher allocated per tax rate:
+        // e.g. a voucher split per tax rate:
         $price = $this->createPrice(gross: '-10.00');
-        $prices = [$this->createPrice(gross: '-6.00'), $this->createPrice(gross: '-4.00')];
+        $linePrices = new LinePrices(prices: [$this->createPrice(gross: '-6.00'), $this->createPrice(gross: '-4.00')]);
 
-        $total = new Total(key: 'voucher.SPRING10', title: 'Voucher SPRING10', price: $price, prices: $prices);
+        $total = new Total(key: 'voucher.SPRING10', title: 'Voucher SPRING10', price: $price, linePrices: $linePrices);
 
         $this->assertSame('voucher.SPRING10', $total->key());
         $this->assertSame('Voucher SPRING10', $total->title());
         $this->assertSame($price, $total->price());
-        $this->assertSame($prices, $total->prices());
+        $this->assertSame($linePrices, $total->linePrices());
     }
 
     public function testDefaultValues()
     {
-        // the prices are the price itself:
+        // the line prices are the price itself:
         $price = $this->createPrice(gross: '7.00');
 
-        $this->assertSame([$price], new Total(key: 'shipping', title: 'Shipping', price: $price)->prices());
+        $this->assertSame([$price], new Total(key: 'shipping', title: 'Shipping', price: $price)->linePrices()->all());
     }
 
-    public function testConstructorWithPricesAsList()
-    {
-        $prices = ['a' => $this->createPrice(gross: '-6.00'), 'b' => $this->createPrice(gross: '-4.00')];
-
-        $total = new Total(key: 'voucher', title: 'Voucher', price: $this->createPrice(gross: '-10.00'), prices: $prices);
-
-        $this->assertSame([0, 1], array_keys($total->prices()));
-    }
-
-    public function testConstructorWithEmptyPrices()
+    public function testConstructorWithEmptyLinePrices()
     {
         // near miss of null, an amount without tax such as the rounding, not in the tax breakdown:
-        $total = new Total(key: 'rounding', title: 'Rounding difference', price: $this->createPrice(gross: '0.02'), prices: []);
+        $total = new Total(key: 'rounding', title: 'Rounding difference', price: $this->createPrice(gross: '0.02'), linePrices: new LinePrices());
 
-        $this->assertSame([], $total->prices());
+        $this->assertSame(0, $total->linePrices()->count());
         $this->assertSame('0.02', $total->price()->gross()->value());
     }
 
@@ -90,14 +81,6 @@ class TotalTest extends TestCase
         }
     }
 
-    public function testConstructorThrowsInvalidArgumentExceptionIfPriceOfPricesIsInvalid()
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Total prices must implement PriceInterface');
-
-        new Total(key: 'voucher', title: 'Voucher', price: $this->createPrice(gross: '-10.00'), prices: [$this->createPrice(gross: '-6.00'), new stdClass()]);
-    }
-
     public function testKeyMethod()
     {
         $this->assertSame('shipping', new Total(key: 'shipping', title: 'Shipping', price: $this->createPrice(gross: '7.00'))->key());
@@ -114,10 +97,10 @@ class TotalTest extends TestCase
         $this->assertSame('-10.00', new Total(key: 'voucher', title: 'Voucher', price: $this->createPrice(gross: '-10.00'))->price()->gross()->value());
     }
 
-    public function testPricesMethod()
+    public function testLinePricesMethod()
     {
-        $prices = [$this->createPrice(gross: '-6.00'), $this->createPrice(gross: '-4.00')];
+        $linePrices = new LinePrices(prices: [$this->createPrice(gross: '-6.00'), $this->createPrice(gross: '-4.00')]);
 
-        $this->assertSame($prices, new Total(key: 'voucher', title: 'Voucher', price: $this->createPrice(gross: '-10.00'), prices: $prices)->prices());
+        $this->assertSame($linePrices, new Total(key: 'voucher', title: 'Voucher', price: $this->createPrice(gross: '-10.00'), linePrices: $linePrices)->linePrices());
     }
 }
