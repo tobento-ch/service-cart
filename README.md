@@ -2086,10 +2086,10 @@ var_dump(new Items()->orderable());
 
 **totals**
 
-Returns the total of each item, e.g. to sum them or for a tax breakdown with the [money service](https://github.com/tobento-ch/service-money):
+Returns the total of each item keyed by the item key, as [line prices](https://github.com/tobento-ch/service-money#line-prices) of the money service, e.g. to sum them or for a tax breakdown:
 
 ```php
-$itemsTotal = new PriceCalculator()->sum(...$items->totals());
+$itemsTotal = new PriceCalculator()->sum($items->totals());
 
 var_dump($itemsTotal->gross()->value());
 // string(5) "13.50"
@@ -3234,16 +3234,16 @@ $total = new Total(
     title: 'Shipping to Switzerland',
     // The price, negative for a discount:
     price: $priceFactory->createPrice(gross: '7.00'),
-    // The prices for the tax breakdown, e.g. a voucher allocated per tax rate,
-    // null for the price itself, [] for an amount without tax such as the rounding:
-    prices: null,
+    // The line prices for the tax breakdown, e.g. a voucher split per tax rate,
+    // null for the price itself, empty line prices for an amount without tax such as the rounding:
+    linePrices: null,
 );
 
 var_dump($total instanceof TotalInterface);
 // bool(true)
 ```
 
-Throws an `InvalidArgumentException` if the key is empty or a price of the prices is no price.
+Throws an `InvalidArgumentException` if the key is empty.
 
 **key**, **title** and **price**
 
@@ -3260,12 +3260,17 @@ var_dump($total->price()->gross()->value());
 // string(4) "7.00"
 ```
 
-**prices**
+**linePrices**
 
-Returns the prices for the tax breakdown with the [money service](https://github.com/tobento-ch/service-money): the price itself if not split, none for an amount without tax:
+Returns the [line prices](https://github.com/tobento-ch/service-money#line-prices) for the tax breakdown: the price itself if not split, none for an amount without tax:
 
 ```php
-var_dump(count($total->prices()));
+use Tobento\Service\Money\Price\LinePricesInterface;
+
+var_dump($total->linePrices() instanceof LinePricesInterface);
+// bool(true)
+
+var_dump($total->linePrices()->count());
 // int(1)
 ```
 
@@ -3353,42 +3358,52 @@ foreach ($totals as $key => $total) {
 // voucher: Voucher -5.00
 ```
 
-**totals** and **prices**
+**totals** and **linePrices**
 
-`totals()` returns the price of each total, one per total, e.g. to sum them. `prices()` returns the [prices](#total-interface) of all totals for the tax breakdown, in one list: a total split per tax rate adds several, an amount without tax such as the rounding adds none. Both return a list of prices implementing the `PriceInterface` of the [money service](https://github.com/tobento-ch/service-money):
+`totals()` returns the price of each total keyed by the total key, e.g. to sum them. `linePrices()` returns the [line prices](#total-interface) of all totals for the tax breakdown. A total split per tax rate adds several, and an amount without tax such as the rounding adds none. Both return [line prices](https://github.com/tobento-ch/service-money#line-prices) of the money service:
 
 ```php
+use Tobento\Service\Money\Price\LinePrices;
+use Tobento\Service\Money\Price\LinePricesInterface;
 use Tobento\Service\Money\Price\PriceCalculator;
-use Tobento\Service\Money\Price\PriceInterface;
 
 $splitTotals = new Totals(
     new Total(key: 'shipping', title: 'Shipping', price: $priceFactory->createPrice(gross: '7.00')),
-    // e.g. a voucher allocated to three tax rates:
+    // e.g. a voucher split to three tax rates:
     new Total(
         key: 'voucher',
         title: 'Voucher',
         price: $priceFactory->createPrice(gross: '-5.00'),
-        prices: [
+        linePrices: new LinePrices(prices: [
             $priceFactory->createPrice(gross: '-2.00'),
             $priceFactory->createPrice(gross: '-2.00'),
             $priceFactory->createPrice(gross: '-1.00'),
-        ],
+        ]),
     ),
     // an amount without tax:
-    new Total(key: 'rounding', title: 'Rounding difference', price: $priceFactory->createPrice(gross: '0.05'), prices: []),
+    new Total(key: 'rounding', title: 'Rounding difference', price: $priceFactory->createPrice(gross: '0.05'), linePrices: new LinePrices()),
 );
 
-var_dump(count($splitTotals->totals()));
-// int(3)
+$linePrices = $splitTotals->totals();
 
-var_dump($splitTotals->totals()[0] instanceof PriceInterface);
+var_dump($linePrices instanceof LinePricesInterface);
 // bool(true)
 
-var_dump(new PriceCalculator()->sum(...$splitTotals->totals())->gross()->value());
+var_dump(array_keys($linePrices->all()));
+// array(3) {
+//   [0]=>
+//   string(8) "shipping"
+//   [1]=>
+//   string(7) "voucher"
+//   [2]=>
+//   string(8) "rounding"
+// }
+
+var_dump(new PriceCalculator()->sum($linePrices)->gross()->value());
 // string(4) "2.05"
 
 // shipping 1, voucher 3, rounding 0:
-var_dump(count($splitTotals->prices()));
+var_dump($splitTotals->linePrices()->count());
 // int(4)
 ```
 
