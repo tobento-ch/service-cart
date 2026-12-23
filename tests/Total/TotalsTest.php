@@ -21,6 +21,8 @@ use Tobento\Service\Cart\Total\Total;
 use Tobento\Service\Cart\Total\TotalInterface;
 use Tobento\Service\Cart\Total\Totals;
 use Tobento\Service\Cart\Total\TotalsInterface;
+use Tobento\Service\Money\Price\LinePrices;
+use Tobento\Service\Money\Price\LinePricesInterface;
 use Tobento\Service\Money\Price\PriceInterface;
 
 class TotalsTest extends TestCase
@@ -41,21 +43,21 @@ class TotalsTest extends TestCase
                 key: 'voucher.SPRING10',
                 title: 'Voucher SPRING10',
                 price: $this->createPrice(gross: '-10.00'),
-                prices: [$this->createPrice(gross: '-6.00'), $this->createPrice(gross: '-4.00')],
+                linePrices: new LinePrices(prices: [$this->createPrice(gross: '-6.00'), $this->createPrice(gross: '-4.00')]),
             ),
-            new Total(key: 'rounding', title: 'Rounding difference', price: $this->createPrice(gross: '0.05'), prices: []),
+            new Total(key: 'rounding', title: 'Rounding difference', price: $this->createPrice(gross: '0.05'), linePrices: new LinePrices()),
         );
     }
 
     /**
-     * Returns the gross amounts of the prices.
+     * Returns the gross amounts of the line prices, keyed like the line prices.
      *
-     * @param array<array-key, PriceInterface> $prices
-     * @return array<int, string>
+     * @param LinePricesInterface $linePrices
+     * @return array<array-key, string>
      */
-    protected function gross(array $prices): array
+    protected function gross(LinePricesInterface $linePrices): array
     {
-        return array_values(array_map(fn (PriceInterface $price): string => $price->gross()->value(), $prices));
+        return array_map(fn (PriceInterface $price): string => $price->gross()->value(), $linePrices->all());
     }
 
     public function testThatImplementsInterfaces()
@@ -175,29 +177,44 @@ class TotalsTest extends TestCase
     public function testTotalsMethodReturnsPriceOfEachTotal()
     {
         // one per total, e.g. to sum them, also the rounding:
-        $prices = $this->createTotals()->totals();
+        $linePrices = $this->createTotals()->totals();
 
-        $this->assertSame([0, 1, 2], array_keys($prices));
-        $this->assertSame(['7.00', '-10.00', '0.05'], $this->gross($prices));
+        $this->assertInstanceOf(LinePricesInterface::class, $linePrices);
+        $this->assertSame(['shipping' => '7.00', 'voucher.SPRING10' => '-10.00', 'rounding' => '0.05'], $this->gross($linePrices));
     }
 
     public function testTotalsMethodIfEmpty()
     {
-        $this->assertSame([], new Totals()->totals());
+        $this->assertSame(0, new Totals()->totals()->count());
     }
 
-    public function testPricesMethodReturnsPricesForTaxBreakdown()
+    public function testLinePricesMethodReturnsLinePricesForTaxBreakdown()
     {
         // the voucher split per tax rate adds two, the rounding without tax none:
-        $prices = $this->createTotals()->prices();
+        $linePrices = $this->createTotals()->linePrices();
 
-        $this->assertSame([0, 1, 2], array_keys($prices));
-        $this->assertSame(['7.00', '-6.00', '-4.00'], $this->gross($prices));
+        $this->assertInstanceOf(LinePricesInterface::class, $linePrices);
+        $this->assertSame(['7.00', '-6.00', '-4.00'], $this->gross($linePrices));
     }
 
-    public function testPricesMethodIfEmpty()
+    public function testLinePricesMethodWithKeyedLinePrices()
     {
-        $this->assertSame([], new Totals()->prices());
+        // the keys of the line prices of a total are not kept, as they may be the same in other totals:
+        $totals = new Totals(
+            new Total(
+                key: 'voucher',
+                title: 'Voucher',
+                price: $this->createPrice(gross: '-10.00'),
+                linePrices: new LinePrices(prices: ['a' => $this->createPrice(gross: '-6.00'), 'b' => $this->createPrice(gross: '-4.00')]),
+            ),
+        );
+
+        $this->assertSame(['-6.00', '-4.00'], $this->gross($totals->linePrices()));
+    }
+
+    public function testLinePricesMethodIfEmpty()
+    {
+        $this->assertSame(0, new Totals()->linePrices()->count());
     }
 
     public function testCountMethod()
