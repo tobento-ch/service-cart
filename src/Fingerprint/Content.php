@@ -35,8 +35,8 @@ class Content implements FingerprintInterface
     {
         $content = [
             'items' => $cart->addedItems()->toArray(),
-            'item_totals' => array_map($this->price(...), $cart->items()->totals()),
-            'totals' => array_map($this->price(...), $cart->totals()->prices()),
+            'item_totals' => array_map($this->price(...), $cart->items()->totals()->all()),
+            'totals' => array_map($this->price(...), $cart->totals()->linePrices()->all()),
             'total' => $this->price($cart->total()),
             'data' => $cart->data()->all(),
         ];
