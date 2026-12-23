@@ -15,7 +15,7 @@ namespace Tobento\Service\Cart\Total;
 
 use Countable;
 use IteratorAggregate;
-use Tobento\Service\Money\Price\PriceInterface;
+use Tobento\Service\Money\Price\LinePricesInterface;
 
 /**
  * The totals of a cart, keyed by the total key, in the order added.
@@ -64,16 +64,16 @@ interface TotalsInterface extends IteratorAggregate, Countable
     public function all(): array;
 
     /**
-     * Returns the price of each total, e.g. for the sum.
+     * Returns the price of each total, keyed by the total key, e.g. for the sum.
      *
-     * @return array<int, PriceInterface>
+     * @return LinePricesInterface
      */
-    public function totals(): array;
+    public function totals(): LinePricesInterface;
 
     /**
-     * Returns the prices of all totals for the tax breakdown.
+     * Returns the line prices of all totals for the tax breakdown.
      *
-     * @return array<int, PriceInterface>
+     * @return LinePricesInterface
      */
-    public function prices(): array;
+    public function linePrices(): LinePricesInterface;
 }
