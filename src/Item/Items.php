@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace Tobento\Service\Cart\Item;
 
 use ArrayIterator;
-use Tobento\Service\Money\Price\PriceInterface;
+use Tobento\Service\Money\Price\LinePrices;
+use Tobento\Service\Money\Price\LinePricesInterface;
 use Traversable;
 
 /**
@@ -131,19 +132,19 @@ class Items implements ItemsInterface
     }
 
     /**
-     * Returns the totals of the items, e.g. for the sum or the tax breakdown.
+     * Returns the totals of the items, keyed by the item key, e.g. for the sum or the tax breakdown.
      *
-     * @return array<int, PriceInterface>
+     * @return LinePricesInterface
      */
-    public function totals(): array
+    public function totals(): LinePricesInterface
     {
         $totals = [];
 
-        foreach ($this->all() as $item) {
-            $totals[] = $item->total();
+        foreach ($this->all() as $key => $item) {
+            $totals[$key] = $item->total();
         }
 
-        return $totals;
+        return new LinePrices(prices: $totals);
     }
 
     /**
