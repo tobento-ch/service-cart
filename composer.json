@@ -1,6 +1,6 @@
 {
     "name": "tobento/service-cart",
-    "version": "2.0",
+    "version": "2.0.1",
     "type": "library",
     "description": "Cart service for PHP applications.",
     "keywords": [
