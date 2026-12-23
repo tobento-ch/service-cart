@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Tobento\Service\Cart\Total;
 
 use Tobento\Service\Cart\Exception\InvalidArgumentException;
+use Tobento\Service\Money\Price\LinePrices;
+use Tobento\Service\Money\Price\LinePricesInterface;
 use Tobento\Service\Money\Price\PriceInterface;
 
 /**
@@ -22,9 +24,9 @@ use Tobento\Service\Money\Price\PriceInterface;
 class Total implements TotalInterface
 {
     /**
-     * @var array<int, PriceInterface>
+     * @var LinePricesInterface
      */
-    protected array $prices;
+    protected LinePricesInterface $linePrices;
 
     /**
      * Create a new Total.
@@ -32,33 +34,20 @@ class Total implements TotalInterface
      * @param string $key Such as 'shipping' or 'voucher.SPRING10'.
      * @param string $title Such as 'Shipping to Switzerland'.
      * @param PriceInterface $price Negative for a discount.
-     * @param null|array<array-key, PriceInterface> $prices The prices for the tax breakdown, null for the price itself.
-     * @throws InvalidArgumentException If the key is empty or a price invalid.
+     * @param null|LinePricesInterface $linePrices The line prices for the tax breakdown, null for the price itself.
+     * @throws InvalidArgumentException If the key is empty.
      */
     public function __construct(
         protected string $key,
         protected string $title,
         protected PriceInterface $price,
-        null|array $prices = null,
+        null|LinePricesInterface $linePrices = null,
     ) {
         if (trim($key) === '') {
             throw new InvalidArgumentException('Total key must not be empty');
         }
 
-        if ($prices === null) {
-            $this->prices = [$price];
-            return;
-        }
-
-        $this->prices = [];
-
-        foreach ($prices as $item) {
-            if (!$item instanceof PriceInterface) {
-                throw new InvalidArgumentException('Total prices must implement PriceInterface');
-            }
-
-            $this->prices[] = $item;
-        }
+        $this->linePrices = $linePrices ?? new LinePrices(prices: [$price]);
     }
 
     /**
@@ -92,12 +81,12 @@ class Total implements TotalInterface
     }
 
     /**
-     * Returns the prices for the tax breakdown, e.g. a voucher allocated per tax rate.
+     * Returns the line prices for the tax breakdown, e.g. a voucher split per tax rate.
      *
-     * @return array<int, PriceInterface>
+     * @return LinePricesInterface
      */
-    public function prices(): array
+    public function linePrices(): LinePricesInterface
     {
-        return $this->prices;
+        return $this->linePrices;
     }
 }
