@@ -21,6 +21,7 @@ use Tobento\Service\Cart\Item\ItemsInterface;
 use Tobento\Service\Cart\Item\ResolvedItem;
 use Tobento\Service\Cart\Item\ResolvedItemInterface;
 use Tobento\Service\Cart\Test\Factory;
+use Tobento\Service\Money\Price\LinePricesInterface;
 
 class ItemsTest extends TestCase
 {
@@ -230,17 +231,19 @@ class ItemsTest extends TestCase
 
     public function testTotalsMethod()
     {
-        $totals = $this->createItems()->totals();
+        // keyed by the item key:
+        $linePrices = $this->createItems()->totals();
 
-        $this->assertSame([0, 1, 2], array_keys($totals));
-        $this->assertSame('4.50', $totals[0]->gross()->value());
-        $this->assertSame('2.00', $totals[1]->gross()->value());
-        $this->assertSame('10.00', $totals[2]->gross()->value());
+        $this->assertInstanceOf(LinePricesInterface::class, $linePrices);
+        $this->assertSame(['product-1', 'product-2', 'product-3'], array_keys($linePrices->all()));
+        $this->assertSame('4.50', $linePrices->get('product-1')?->gross()->value());
+        $this->assertSame('2.00', $linePrices->get('product-2')?->gross()->value());
+        $this->assertSame('10.00', $linePrices->get('product-3')?->gross()->value());
     }
 
     public function testTotalsMethodIfEmpty()
     {
-        $this->assertSame([], new Items()->totals());
+        $this->assertSame(0, new Items()->totals()->count());
     }
 
     public function testToArrayMethod()
