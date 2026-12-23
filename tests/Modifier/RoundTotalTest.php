@@ -143,8 +143,8 @@ class RoundTotalTest extends TestCase
         // an amount without tax, counted in the total but not in the tax breakdown:
         $cart = $this->createCart([$this->createPrice(gross: '9.18')], [$this->createRoundTotal()]);
 
-        $this->assertSame([], $cart->totals()->get(key: 'rounding')?->prices());
-        $this->assertSame([], $cart->totals()->prices());
+        $this->assertSame(0, $cart->totals()->get(key: 'rounding')?->linePrices()->count());
+        $this->assertSame(0, $cart->totals()->linePrices()->count());
         $this->assertSame('9.20', $cart->total()->get()->value());
     }
 
