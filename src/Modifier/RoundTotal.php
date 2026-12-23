@@ -17,6 +17,7 @@ use Tobento\Service\Cart\CartInterface;
 use Tobento\Service\Cart\Exception\InvalidArgumentException;
 use Tobento\Service\Cart\Total\Total;
 use Tobento\Service\Money\Currency\CurrenciesInterface;
+use Tobento\Service\Money\Price\LinePrices;
 use Tobento\Service\Money\Price\PriceCalculatorInterface;
 
 /**
@@ -71,7 +72,7 @@ class RoundTotal implements TotalsModifierInterface
         }
 
         // an amount without tax, not in the tax breakdown:
-        return $cart->withTotals($cart->totals()->withTotal(new Total($this->key(), $this->title(), $difference, prices: [])));
+        return $cart->withTotals($cart->totals()->withTotal(new Total($this->key(), $this->title(), $difference, linePrices: new LinePrices())));
     }
 
     /**
