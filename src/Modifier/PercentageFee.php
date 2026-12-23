@@ -20,6 +20,8 @@ use Tobento\Service\Money\Currency\CurrencyInterface;
 use Tobento\Service\Money\Number\Number;
 use Tobento\Service\Money\Number\NumberFactory;
 use Tobento\Service\Money\Number\NumberInterface;
+use Tobento\Service\Money\Price\LinePrices;
+use Tobento\Service\Money\Price\LinePricesInterface;
 use Tobento\Service\Money\Price\PriceFactoryInterface;
 use Tobento\Service\Money\Price\PriceInterface;
 use Tobento\Service\Money\Tax\TaxInterface;
@@ -186,17 +188,17 @@ class PercentageFee implements TotalsModifierInterface
      * Returns the prices the fee is calculated of: the items and the totals.
      *
      * @param CartInterface $cart
-     * @return array<int, PriceInterface>
+     * @return LinePricesInterface
      */
-    protected function basePrices(CartInterface $cart): array
+    protected function basePrices(CartInterface $cart): LinePricesInterface
     {
-        $prices = array_values($cart->items()->totals());
-
         $totals = $this->totals();
 
         if ($totals === null) {
-            return [...$prices, ...$cart->totals()->totals()];
+            return $cart->items()->totals()->withAdded($cart->totals()->totals());
         }
+
+        $prices = [];
 
         foreach ($totals as $key) {
             if (is_string($key) && null !== ($total = $cart->totals()->get($key))) {
@@ -204,6 +206,6 @@ class PercentageFee implements TotalsModifierInterface
             }
         }
 
-        return $prices;
+        return $cart->items()->totals()->withAdded(new LinePrices(prices: $prices));
     }
 }
