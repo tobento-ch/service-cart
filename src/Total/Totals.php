@@ -14,7 +14,8 @@ declare(strict_types=1);
 namespace Tobento\Service\Cart\Total;
 
 use ArrayIterator;
-use Tobento\Service\Money\Price\PriceInterface;
+use Tobento\Service\Money\Price\LinePrices;
+use Tobento\Service\Money\Price\LinePricesInterface;
 use Traversable;
 
 /**
@@ -98,37 +99,35 @@ class Totals implements TotalsInterface
     }
 
     /**
-     * Returns the price of each total, e.g. for the sum.
+     * Returns the price of each total, keyed by the total key, e.g. for the sum.
      *
-     * @return array<int, PriceInterface>
+     * @return LinePricesInterface
      */
-    public function totals(): array
+    public function totals(): LinePricesInterface
     {
         $prices = [];
 
-        foreach ($this->all() as $total) {
-            $prices[] = $total->price();
+        foreach ($this->all() as $key => $total) {
+            $prices[$key] = $total->price();
         }
 
-        return $prices;
+        return new LinePrices(prices: $prices);
     }
 
     /**
-     * Returns the prices of all totals for the tax breakdown.
+     * Returns the line prices of all totals for the tax breakdown.
      *
-     * @return array<int, PriceInterface>
+     * @return LinePricesInterface
      */
-    public function prices(): array
+    public function linePrices(): LinePricesInterface
     {
-        $prices = [];
+        $linePrices = new LinePrices();
 
         foreach ($this->all() as $total) {
-            foreach ($total->prices() as $price) {
-                $prices[] = $price;
-            }
+            $linePrices = $linePrices->withAdded($total->linePrices());
         }
 
-        return $prices;
+        return $linePrices;
     }
 
     /**
