@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tobento\Service\Cart\Total;
 
+use Tobento\Service\Money\Price\LinePricesInterface;
 use Tobento\Service\Money\Price\PriceInterface;
 
 /**
@@ -42,10 +43,10 @@ interface TotalInterface
     public function price(): PriceInterface;
 
     /**
-     * Returns the prices for the tax breakdown, e.g. a voucher allocated per tax rate.
+     * Returns the line prices for the tax breakdown, e.g. a voucher split per tax rate.
      * The price itself if not split, none for amounts without tax such as the rounding.
      *
-     * @return array<int, PriceInterface>
+     * @return LinePricesInterface
      */
-    public function prices(): array;
+    public function linePrices(): LinePricesInterface;
 }
